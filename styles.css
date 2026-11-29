@@ -123,6 +123,7 @@ button.primary:hover, button[aria-pressed="true"]:hover { border-color: var(--in
 .chip.hot strong { color: var(--danger); }
 
 .alerts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.alerts:empty { display: none; }
 .alert {
   border-radius: 12px;
   padding: 10px 14px;

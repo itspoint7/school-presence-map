@@ -53,13 +53,13 @@ const FLOORS = {
 };
 
 const EDGES = [
-  { a: "V0", b: "R1", cap: 4 },
-  { a: "R1", b: "C101", cap: 4 },
-  { a: "R1", b: "C102", cap: 4 },
-  { a: "R1", b: "S12", cap: 2 },
-  { a: "S12", b: "R2", cap: 2 },
-  { a: "R2", b: "C201", cap: 4 },
-  { a: "R2", b: "C202", cap: 4 },
+  { a: "V0", b: "R1", cap: 12 },
+  { a: "R1", b: "C101", cap: 12 },
+  { a: "R1", b: "C102", cap: 12 },
+  { a: "R1", b: "S12", cap: 8 },
+  { a: "S12", b: "R2", cap: 8 },
+  { a: "R2", b: "C201", cap: 12 },
+  { a: "R2", b: "C202", cap: 12 },
 ];
 
 const ADJ = {};
@@ -97,62 +97,22 @@ const GPOS = {
   C202: [230, 128],
 };
 
-const SCENARIOS = {
-  lesson: {
-    title: "Урок",
-    build() {
-      return seats([
-        ["C101", 15],
-        ["C102", 15],
-        ["C201", 15],
-        ["C202", 3],
-      ]);
-    },
-  },
-  break: {
-    title: "Перемена",
-    build() {
-      const people = [];
-      let n = 1;
-      const go = (from, rest, ready) => {
-        people.push(makePerson(nextId(n++), [from, ...rest], ready));
-      };
-      for (let i = 0; i < 10; i++) go("C101", ["R1", "S12", "R2", "C201"], 6 + (i % 5));
-      for (let i = 0; i < 2; i++) go("C101", ["R1", "V0"], 7);
-      for (let i = 0; i < 8; i++) go("C102", ["R1"], 6 + (i % 4));
-      for (let i = 0; i < 4; i++) go("C102", ["R1", "V0"], 8);
-      for (let i = 0; i < 10; i++) go("C201", ["R2", "S12", "R1", "C101"], 6 + (i % 5));
-      for (let i = 0; i < 2; i++) people.push(makePerson(nextId(n++), ["C201"], Infinity));
-      for (let i = 0; i < 8; i++) go("C202", ["R2", "C201"], 6 + (i % 4));
-      for (let i = 0; i < 4; i++) go("C202", ["R2"], 9);
-      return people;
-    },
-  },
-  crush: {
-    title: "Встречные потоки",
-    build() {
-      const people = [];
-      let n = 1;
-      const go = (from, rest, ready) => {
-        people.push(makePerson(nextId(n++), [from, ...rest], ready));
-      };
-      for (let i = 0; i < 12; i++) go("C101", ["R1", "S12", "R2", "C201"], 4 + (i % 3));
-      for (let i = 0; i < 12; i++) go("C201", ["R2", "S12", "R1", "C101"], 4 + (i % 3));
-      for (let i = 0; i < 12; i++) go("C102", ["R1"], 5);
-      for (let i = 0; i < 12; i++) go("C202", ["R2"], 5);
-      return people;
-    },
-  },
-};
+const CLASSES = ["C101", "C102", "C201", "C202"];
+const LESSON_MINUTES = 40;
+const BREAK_MIN = 5;
+const BREAK_MAX = 10;
+const LEAVE_LESSON = 0.02;
+const LEAVE_BREAK = 0.45;
+const RETURN_LESSON = 0.5;
+const WANDER_BREAK = 0.35;
+const SPEEDS = [1, 4, 10, 30];
 
-const T_MAX = 80;
-const SPEEDS = [1, 4, 10];
-
-let scenarioId = "break";
+let rng = 1;
+let breakMinutes = BREAK_MIN;
 let people = [];
 let t = 0;
 let running = false;
-let speed = 4;
+let speed = 1;
 let selectedId = null;
 let selectedZone = null;
 let query = "";
@@ -195,15 +155,14 @@ function anchorNorm(id) {
   };
 }
 
-function makePerson(id, route, readyAt) {
+function makePerson(id, home) {
   const a = anchorNorm(id);
   return {
     id,
-    route,
-    routeIndex: 0,
-    zone: route[0],
-    readyAt: route.length > 1 ? readyAt : Infinity,
-    history: [{ zone: route[0], t: 0 }],
+    home,
+    zone: home,
+    dest: null,
+    history: [{ zone: home, t: 0 }],
     waiting: false,
     nx: a.nx,
     ny: a.ny,
@@ -212,19 +171,13 @@ function makePerson(id, route, readyAt) {
   };
 }
 
-function seats(pairs) {
+function buildPeople() {
   const list = [];
   let n = 1;
-  for (const [zone, count] of pairs) {
-    for (let i = 0; i < count; i++) list.push(makePerson(nextId(n++), [zone], Infinity));
+  for (const room of CLASSES) {
+    for (let i = 0; i < 12; i++) list.push(makePerson(nextId(n++), room));
   }
   return list;
-}
-
-function dwell(zone) {
-  if (zone === "S12") return 9;
-  if (zone === "R1" || zone === "R2" || zone === "V0") return 3;
-  return 2;
 }
 
 function counts() {
@@ -249,10 +202,73 @@ function stateLabel(state) {
   return "Превышение порога";
 }
 
-function clock(sec) {
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+function clock(min) {
+  return `${String(min).padStart(2, "0")} мин`;
+}
+
+function endMinute() {
+  return LESSON_MINUTES + breakMinutes;
+}
+
+function phaseAt(minute) {
+  return minute < LESSON_MINUTES ? "lesson" : "break";
+}
+
+function phaseLabel(minute) {
+  if (minute >= endMinute()) return "Конец";
+  return phaseAt(minute) === "lesson" ? "Урок" : "Перемена";
+}
+
+function rand() {
+  rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
+  return rng / 4294967296;
+}
+
+function nextHop(from, to) {
+  if (!to || from === to) return null;
+  const prev = { [from]: null };
+  const queue = [from];
+  while (queue.length) {
+    const cur = queue.shift();
+    for (const next of ADJ[cur]) {
+      if (Object.prototype.hasOwnProperty.call(prev, next)) continue;
+      prev[next] = cur;
+      if (next === to) {
+        let step = to;
+        while (prev[step] !== from) step = prev[step];
+        return step;
+      }
+      queue.push(next);
+    }
+  }
+  return null;
+}
+
+function pickOuting(person, phase) {
+  const floor1 = person.home === "C101" || person.home === "C102";
+  if (phase === "lesson") return floor1 ? (rand() < 0.8 ? "R1" : "V0") : "R2";
+  const bag = floor1
+    ? ["R1", "R1", "V0", "C201", "C202", "R2"]
+    : ["R2", "R2", "C101", "C102", "R1", "V0"];
+  const dest = bag[Math.floor(rand() * bag.length)];
+  return dest === person.zone ? (floor1 ? "R1" : "R2") : dest;
+}
+
+function decide(person) {
+  const phase = phaseAt(t);
+  if (person.dest && person.dest !== person.zone) return;
+  person.dest = null;
+  const inOwnClass = person.zone === person.home;
+  if (inOwnClass) {
+    const chance = phase === "lesson" ? LEAVE_LESSON : LEAVE_BREAK;
+    if (rand() < chance) person.dest = pickOuting(person, phase);
+    return;
+  }
+  if (phase === "lesson") {
+    if (rand() < RETURN_LESSON) person.dest = person.home;
+    return;
+  }
+  if (rand() < WANDER_BREAK) person.dest = pickOuting(person, phase);
 }
 
 function esc(s) {
@@ -265,9 +281,10 @@ function esc(s) {
   }[c]));
 }
 
-function loadScenario(id, autoplay) {
-  scenarioId = id;
-  people = SCENARIOS[id].build();
+function resetRun(autoplay) {
+  rng = 0x5eed;
+  breakMinutes = BREAK_MIN + Math.floor(rand() * (BREAK_MAX - BREAK_MIN + 1));
+  people = buildPeople();
   t = 0;
   acc = 0;
   sim.turn = {};
@@ -289,7 +306,7 @@ function notePeaks() {
 }
 
 function step() {
-  if (t >= T_MAX) {
+  if (t >= endMinute()) {
     running = false;
     return;
   }
@@ -298,8 +315,10 @@ function step() {
 
   const requests = [];
   for (const p of people) {
-    if (p.routeIndex >= p.route.length - 1) continue;
-    if (t < p.readyAt) continue;
+    decide(p);
+    const hop = nextHop(p.zone, p.dest);
+    if (!hop) continue;
+    p.hop = hop;
     requests.push(p);
   }
 
@@ -312,9 +331,7 @@ function step() {
       const p = list[i];
       admitted.add(p);
       p.zone = to;
-      p.routeIndex += 1;
-      const done = p.routeIndex >= p.route.length - 1;
-      p.readyAt = done ? Infinity : t + dwell(to);
+      if (p.zone === p.dest) p.dest = null;
       p.history.push({ zone: to, t });
       const door = ENTRANCE[`${from}>${to}`];
       if (door) {
@@ -331,10 +348,10 @@ function step() {
 
   for (const edge of EDGES) {
     const forward = requests
-      .filter((p) => !admitted.has(p) && p.zone === edge.a && p.route[p.routeIndex + 1] === edge.b)
+      .filter((p) => !admitted.has(p) && p.zone === edge.a && p.hop === edge.b)
       .sort((a, b) => (a.id < b.id ? -1 : 1));
     const back = requests
-      .filter((p) => !admitted.has(p) && p.zone === edge.b && p.route[p.routeIndex + 1] === edge.a)
+      .filter((p) => !admitted.has(p) && p.zone === edge.b && p.hop === edge.a)
       .sort((a, b) => (a.id < b.id ? -1 : 1));
     let fCap = 0;
     let bCap = 0;
@@ -360,7 +377,7 @@ function step() {
   sim.waitingIn = waitingIn;
   sim.flows = flows;
   notePeaks();
-  if (t >= T_MAX) running = false;
+  if (t >= endMinute()) running = false;
   uiDirty = true;
   buildDots();
 }
@@ -378,7 +395,7 @@ function buildPlans() {
     const spec = FLOORS[floor];
     const card = document.createElement("article");
     card.className = "floor-card";
-    card.innerHTML = `<div class="floor-head"><h2>${spec.title}</h2><p>${spec.caption}</p></div>`;
+    card.innerHTML = `<div class="floor-head"><h2>${spec.title}</h2></div>`;
     const sheet = document.createElement("div");
     sheet.className = "sheet";
     const svg = svgEl("svg", { viewBox: spec.view, id: `floor-${floor}`, role: "img" }, sheet);
@@ -547,7 +564,7 @@ function renderGraph(c) {
     return `<rect class="gnode" x="${x - 26}" y="${y - 14}" width="52" height="28" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="${width}" data-zone="${id}"></rect>
       <text class="gtext" x="${x}" y="${y + 4}">${id}</text>`;
   }).join("");
-  wrap.innerHTML = `<h3>Граф зон</h3><svg viewBox="0 0 290 156">${lines}${nodes}</svg>`;
+  wrap.innerHTML = `<h3>Связи</h3><svg viewBox="0 0 290 156">${lines}${nodes}</svg>`;
 }
 
 function renderRoster(c) {
@@ -598,19 +615,20 @@ function renderDetail(c) {
     const state = zoneState(n, zone.k);
     const u = n / zone.k;
     const path = p.history.map((h) => `<li><time>${clock(h.t)}</time>${esc(ZONES[h.zone].name)}</li>`).join("");
-    const next = p.route[p.routeIndex + 1];
-    const motion = next
-      ? (p.waiting ? `Ждёт проход в ${ZONES[next].name}. Пока ждёт, числится здесь.` : `Дальше по маршруту: ${ZONES[next].name}.`)
-      : "Маршрут завершён, человек остаётся в этой зоне.";
+    const hop = nextHop(p.zone, p.dest);
+    let motion = "В помещении.";
+    if (hop && p.waiting) motion = `Ждёт проход в ${ZONES[hop].name}.`;
+    else if (p.dest && p.dest !== p.zone) motion = `Идёт в ${ZONES[p.dest].name}.`;
+    else if (p.zone === p.home && phaseAt(t) === "lesson") motion = "На уроке.";
+    else if (p.zone === p.home) motion = "В своём кабинете.";
     detailEl.innerHTML = `
       <p class="card-title">Человек</p>
       <p class="who">${esc(p.id)}</p>
       <p class="where">${esc(zone.name)}</p>
       <span class="pill ${state}">${esc(stateLabel(state))}</span>
-      <p class="meta">${esc(motion)} Загрузка зоны ${n}/${zone.k} · ${Math.round(u * 100)}%.</p>
-      <p class="card-title">Какой приёмник слышит метку</p>
+      <p class="meta">${esc(motion)} Свой кабинет — ${esc(ZONES[p.home].name)}. Загрузка зоны ${n}/${zone.k} · ${Math.round(u * 100)}%.</p>
+      <p class="card-title">Сигнал</p>
       <table class="rssi"><thead><tr><th>Помещение</th><th></th></tr></thead><tbody>${rssiRows(p)}</tbody></table>
-      <p class="meta">Сильный сигнал назначает помещение. Соседние приёмники слышат метку слабее. Координату с точностью 2 м прототип не выдаёт.</p>
       <p class="card-title">Где был</p>
       <ul class="timeline">${path}</ul>`;
     return;
@@ -636,18 +654,17 @@ function renderDetail(c) {
         <span>Плотность</span><b>${density} чел/м²</b>
         <span>Превышение</span><b>${over}</b>
         <span>Ждут проход</span><b>${sim.waitingIn[selectedZone] || 0}</b>
-        <span>Максимум за прогон</span><b>${sim.peak[selectedZone] || 0}</b>
+        <span>Максимум</span><b>${sim.peak[selectedZone] || 0}</b>
         <span>Площадь</span><b>${zone.area} м²</b>
       </div>
-      <p class="meta">${esc(zone.basis)}.${zone.danger ? " Опасное место: лестничный марш. Отдельных шахт коммуникаций на плане нет." : ""}</p>
+      <p class="meta">${esc(zone.basis)}</p>
       <div class="roster-inline">${buttons || `<p class="meta">В зоне никого.</p>`}</div>`;
     return;
   }
 
   detailEl.innerHTML = `
     <p class="card-title">Слежение</p>
-    <p class="where">Выберите метку</p>
-    <p class="meta">Нужен конкретный человек, а не только сумма по комнате. Нажмите точку на плане или строку в списке — откроется его помещение, маршрут и какой приёмник его слышит.</p>`;
+    <p class="where">Выберите человека</p>`;
 }
 
 function renderAlerts(c) {
@@ -655,34 +672,20 @@ function renderAlerts(c) {
   const stair = c.S12;
   const sk = ZONES.S12.k;
   if (stair > sk) {
-    blocks.push(`<div class="alert danger"><b>Опасное место.</b> Лестница S12: ${stair} чел. при пороге ${sk}. Превышение ${stair - sk}. Марш и места с коммуникациями в модели считаются опасными; на этом плане из них задана лестница.</div>`);
+    blocks.push(`<div class="alert danger"><b>Лестница.</b> ${stair} из ${sk}.</div>`);
   } else if (stair >= sk * 0.8 && stair > 0) {
-    blocks.push(`<div class="alert warn"><b>Лестница заполняется.</b> S12: ${stair} из ${sk}. Это опасное место модели.</div>`);
-  } else if ((sim.peak.S12 || 0) > sk) {
-    blocks.push(`<div class="alert warn"><b>Лестница уже переполнялась.</b> Сейчас ${stair} чел., максимум за прогон — ${sim.peak.S12} при пороге ${sk}.</div>`);
-  } else {
-    blocks.push(`<div class="alert quiet"><b>Лестница S12 — опасное место.</b> Сейчас ${stair} из ${sk}. Коммуникации на исходном плане отдельно не выделены, поэтому отмечен марш.</div>`);
+    blocks.push(`<div class="alert warn"><b>Лестница.</b> ${stair} из ${sk}.</div>`);
   }
 
   const overs = ORDER.filter((id) => c[id] > ZONES[id].k);
   if (overs.length) {
-    const text = overs.map((id) => `${ZONES[id].name}: ${c[id]} при пороге ${ZONES[id].k}`).join("; ");
-    blocks.push(`<div class="alert danger"><b>Разделение потоков.</b> Порог превышен — ${esc(text)}. Людей сверх порога не ведут одним потоком.</div>`);
+    const text = overs.map((id) => `${ZONES[id].name}: ${c[id]} из ${ZONES[id].k}`).join("; ");
+    blocks.push(`<div class="alert danger"><b>Порог превышен.</b> ${esc(text)}.</div>`);
   }
 
   const waiting = Object.values(sim.waitingIn).reduce((s, n) => s + n, 0);
   if (waiting > 0) {
-    blocks.push(`<div class="alert warn"><b>Очередь у прохода:</b> ${waiting} чел. Они ещё числятся в зоне, из которой выходят. Встречные направления пропускают по очереди.</div>`);
-  }
-
-  if (scenarioId === "break" && t < 6) {
-    blocks.push(`<div class="alert quiet">До 6-й секунды люди в кабинетах. Затем начинается перемена: часть идёт на другой этаж, часть остаётся в рекреации.</div>`);
-  }
-  if (scenarioId === "lesson") {
-    blocks.push(`<div class="alert quiet">Сценарий «Урок»: маршрутов нет, метки остаются в кабинетах. Три кабинета близко к порогу 18, кабинет 202 заполнен слабо.</div>`);
-  }
-  if (scenarioId === "crush" && t < 4) {
-    blocks.push(`<div class="alert quiet">С 4-й секунды два класса идут друг другу навстречу через лестницу. Пропуск марша — 2 чел/с, направления чередуются.</div>`);
+    blocks.push(`<div class="alert warn"><b>Очередь у прохода.</b> ${waiting} чел.</div>`);
   }
 
   alertsEl.innerHTML = blocks.join("");
@@ -693,16 +696,13 @@ function renderStats(c) {
   const ok = sum === people.length;
   const hot = (sim.peak.S12 || 0) > ZONES.S12.k;
   statsEl.innerHTML = `
-    <div class="chip"><span>Время модели</span><strong>${clock(t)}</strong></div>
-    <div class="chip"><span>Шаг</span><strong>1 с · ${speed}×</strong></div>
+    <div class="chip"><span>Время</span><strong>${t} / ${endMinute()} мин</strong></div>
+    <div class="chip"><span>Скорость</span><strong>${speed}×</strong></div>
     <div class="chip"><span>Люди</span><strong>${sum}${ok ? "" : " !"}</strong></div>
     <div class="chip${hot ? " hot" : ""}"><span>Макс. на лестнице</span><strong>${sim.peak.S12 || 0} / ${ZONES.S12.k}</strong></div>
-    <div class="chip"><span>Сценарий</span><strong>${esc(SCENARIOS[scenarioId].title)}</strong></div>`;
+    <div class="chip"><span>Сейчас</span><strong>${esc(phaseLabel(t))}</strong></div>`;
 
-  document.getElementById("btnPlay").textContent = t >= T_MAX ? "Ещё раз" : running ? "Пауза" : "Пуск";
-  document.querySelectorAll("#scenarios button").forEach((btn) => {
-    btn.setAttribute("aria-pressed", btn.dataset.scenario === scenarioId ? "true" : "false");
-  });
+  document.getElementById("btnPlay").textContent = t >= endMinute() ? "С начала" : running ? "Пауза" : "Пуск";
   document.querySelectorAll("#speeds button").forEach((btn) => {
     btn.setAttribute("aria-pressed", Number(btn.dataset.speed) === speed ? "true" : "false");
   });
@@ -757,15 +757,6 @@ function frame(now) {
 }
 
 function wire() {
-  const scenarios = document.getElementById("scenarios");
-  for (const [id, spec] of Object.entries(SCENARIOS)) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.dataset.scenario = id;
-    btn.textContent = spec.title;
-    btn.addEventListener("click", () => loadScenario(id, id !== "lesson"));
-    scenarios.appendChild(btn);
-  }
   const speeds = document.getElementById("speeds");
   for (const value of SPEEDS) {
     const btn = document.createElement("button");
@@ -780,8 +771,8 @@ function wire() {
   }
 
   document.getElementById("btnPlay").addEventListener("click", () => {
-    if (t >= T_MAX) {
-      loadScenario(scenarioId, true);
+    if (t >= endMinute()) {
+      resetRun(true);
       return;
     }
     running = !running;
@@ -791,7 +782,7 @@ function wire() {
     running = false;
     step();
   });
-  document.getElementById("btnReset").addEventListener("click", () => loadScenario(scenarioId, false));
+  document.getElementById("btnReset").addEventListener("click", () => resetRun(false));
   document.getElementById("search").addEventListener("input", (event) => {
     query = event.target.value;
     uiDirty = true;
@@ -829,7 +820,7 @@ function wire() {
 
 buildPlans();
 wire();
-loadScenario("break", true);
+resetRun(false);
 renderPanels();
 uiDirty = false;
 requestAnimationFrame(frame);
