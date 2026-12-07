@@ -5,61 +5,93 @@ const ZONES = {
   R1: { name: "Рекреация, 1 этаж", short: "Рекреация", floor: 1, area: 24, k: 40, basis: "0,6 м²/чел · коридор, СП 251, п. 7.2.14.3" },
   C101: { name: "Кабинет 101", short: "Кабинет", floor: 1, area: 45, k: 18, basis: "2,5 м²/чел · СП 2.4.2.4283-26, п. 27" },
   C102: { name: "Кабинет 102", short: "Кабинет", floor: 1, area: 45, k: 18, basis: "2,5 м²/чел · СП 2.4.2.4283-26, п. 27" },
-  S12: { name: "Лестница", short: "Лестница", floor: 0, area: 18, k: 15, basis: "0,84 чел/м² · подъём М0-1, приказ МЧС № 1140", danger: true },
   R2: { name: "Рекреация, 2 этаж", short: "Рекреация", floor: 2, area: 60, k: 30, basis: "2 м²/чел · зальная, СП 251, п. 7.2.14.2" },
   C201: { name: "Кабинет 201", short: "Кабинет", floor: 2, area: 45, k: 18, basis: "2,5 м²/чел · СП 2.4.2.4283-26, п. 27" },
   C202: { name: "Кабинет 202", short: "Кабинет", floor: 2, area: 45, k: 18, basis: "2,5 м²/чел · СП 2.4.2.4283-26, п. 27" },
 };
 
-const ORDER = ["V0", "R1", "C101", "C102", "S12", "R2", "C201", "C202"];
+const ORDER = ["V0", "R1", "C101", "C102", "R2", "C201", "C202"];
+const M = 28;
+const OX = 18;
+const OY = 34;
+const DOOR_Q = 83;
+const STAIR_Q = 59;
 
 const FLOORS = {
   1: {
     title: "1 этаж",
     caption: "V0 · R1 · C101 · C102",
-    view: "0 0 600 332",
+    view: "0 0 600 360",
     rooms: {
-      V0: { x: 24, y: 28, w: 150, h: 118 },
-      R1: { x: 174, y: 28, w: 298, h: 118 },
-      C101: { x: 24, y: 146, w: 224, h: 154 },
-      C102: { x: 248, y: 146, w: 224, h: 154 },
-      S12: { x: 472, y: 28, w: 104, h: 272 },
+      V0: { x: 0, y: 0, w: 5, h: 6 },
+      R1: { x: 5, y: 0, w: 12, h: 2 },
+      C101: { x: 5, y: 2, w: 6, h: 7.5 },
+      C102: { x: 11, y: 2, w: 6, h: 7.5 },
     },
-    doors: [
-      { x: 168, y: 58, w: 12, h: 36 },
-      { x: 200, y: 140, w: 40, h: 12 },
-      { x: 340, y: 140, w: 40, h: 12 },
-      { x: 466, y: 56, w: 12, h: 40 },
+    walls: [
+      [0, 0, 20, 0],
+      [20, 0, 20, 6],
+      [20, 6, 17, 6],
+      [17, 6, 17, 9.5],
+      [17, 9.5, 5, 9.5],
+      [5, 9.5, 5, 6],
+      [5, 6, 0, 6],
+      [0, 6, 0, 0],
+      [5, 1.2, 5, 6],
+      [5, 2, 7.4, 2],
+      [8.6, 2, 13.4, 2],
+      [14.6, 2, 17, 2],
+      [11, 2, 11, 9.5],
+      [17, 1.2, 17, 9.5],
     ],
-    stair: "вверх",
+    doors: [
+      { x: 5, y: 0, w: 0, h: 1.2, edge: "V0|R1", vertical: true },
+      { x: 7.4, y: 2, w: 1.2, h: 0, edge: "R1|C101", vertical: false },
+      { x: 13.4, y: 2, w: 1.2, h: 0, edge: "R1|C102", vertical: false },
+      { x: 17, y: 0, w: 0, h: 1.2, edge: "R1|R2", vertical: true },
+    ],
+    stair: { x: 17, y: 0, w: 3, h: 6, dir: "вверх", up: true },
+    scale: true,
   },
   2: {
     title: "2 этаж",
     caption: "R2 · C201 · C202",
-    view: "0 0 600 332",
+    view: "0 0 600 420",
     rooms: {
-      R2: { x: 24, y: 28, w: 448, h: 118 },
-      C201: { x: 24, y: 146, w: 224, h: 154 },
-      C202: { x: 248, y: 146, w: 224, h: 154 },
-      S12: { x: 472, y: 28, w: 104, h: 272 },
+      R2: { x: 0, y: 0, w: 12, h: 5 },
+      C201: { x: 0, y: 5, w: 6, h: 7.5 },
+      C202: { x: 6, y: 5, w: 6, h: 7.5 },
     },
-    doors: [
-      { x: 80, y: 140, w: 42, h: 12 },
-      { x: 330, y: 140, w: 42, h: 12 },
-      { x: 466, y: 58, w: 12, h: 40 },
+    walls: [
+      [0, 0, 15, 0],
+      [15, 0, 15, 6],
+      [15, 6, 12, 6],
+      [12, 6, 12, 12.5],
+      [12, 12.5, 0, 12.5],
+      [0, 12.5, 0, 0],
+      [0, 5, 2.4, 5],
+      [3.6, 5, 8.4, 5],
+      [9.6, 5, 12, 5],
+      [6, 5, 6, 12.5],
+      [12, 1.2, 12, 12.5],
     ],
-    stair: "вниз",
+    doors: [
+      { x: 2.4, y: 5, w: 1.2, h: 0, edge: "R2|C201", vertical: false },
+      { x: 8.4, y: 5, w: 1.2, h: 0, edge: "R2|C202", vertical: false },
+      { x: 12, y: 0, w: 0, h: 1.2, edge: "R1|R2", vertical: true },
+    ],
+    stair: { x: 12, y: 0, w: 3, h: 6, dir: "вниз", up: false },
+    scale: false,
   },
 };
 
 const EDGES = [
-  { a: "V0", b: "R1", cap: 12 },
-  { a: "R1", b: "C101", cap: 12 },
-  { a: "R1", b: "C102", cap: 12 },
-  { a: "R1", b: "S12", cap: 8 },
-  { a: "S12", b: "R2", cap: 8 },
-  { a: "R2", b: "C201", cap: 12 },
-  { a: "R2", b: "C202", cap: 12 },
+  { a: "V0", b: "R1", cap: DOOR_Q },
+  { a: "R1", b: "C101", cap: DOOR_Q },
+  { a: "R1", b: "C102", cap: DOOR_Q },
+  { a: "R1", b: "R2", cap: STAIR_Q },
+  { a: "R2", b: "C201", cap: DOOR_Q },
+  { a: "R2", b: "C202", cap: DOOR_Q },
 ];
 
 const ADJ = {};
@@ -70,34 +102,33 @@ for (const e of EDGES) {
 }
 
 const ENTRANCE = {
-  "V0>R1": { nx: 0.05, ny: 0.42 },
-  "R1>V0": { nx: 0.93, ny: 0.18 },
-  "C101>R1": { nx: 0.22, ny: 0.9 },
-  "R1>C101": { nx: 0.28, ny: 0.1 },
-  "C102>R1": { nx: 0.55, ny: 0.9 },
-  "R1>C102": { nx: 0.55, ny: 0.1 },
-  "R1>S12": { nx: 0.1, ny: 0.22 },
-  "S12>R1": { nx: 0.9, ny: 0.22 },
-  "S12>R2": { nx: 0.08, ny: 0.28 },
-  "R2>S12": { nx: 0.96, ny: 0.32 },
-  "C201>R2": { nx: 0.2, ny: 0.9 },
-  "R2>C201": { nx: 0.18, ny: 0.1 },
-  "C202>R2": { nx: 0.62, ny: 0.9 },
-  "R2>C202": { nx: 0.55, ny: 0.1 },
+  "V0>R1": { nx: 0.92, ny: 0.1 },
+  "R1>V0": { nx: 0.04, ny: 0.35 },
+  "C101>R1": { nx: 0.5, ny: 0.05 },
+  "R1>C101": { nx: 0.25, ny: 0.82 },
+  "C102>R1": { nx: 0.5, ny: 0.05 },
+  "R1>C102": { nx: 0.75, ny: 0.82 },
+  "R1>R2": { nx: 0.96, ny: 0.35 },
+  "R2>R1": { nx: 0.96, ny: 0.12 },
+  "C201>R2": { nx: 0.5, ny: 0.04 },
+  "R2>C201": { nx: 0.25, ny: 0.9 },
+  "C202>R2": { nx: 0.5, ny: 0.04 },
+  "R2>C202": { nx: 0.75, ny: 0.9 },
 };
 
 const GPOS = {
-  C101: [78, 28],
-  C201: [230, 28],
-  V0: [28, 78],
-  R1: [112, 78],
-  S12: [176, 78],
-  R2: [230, 78],
-  C102: [78, 128],
-  C202: [230, 128],
+  C101: [118, 26],
+  C201: [206, 26],
+  V0: [36, 78],
+  R1: [118, 78],
+  R2: [206, 78],
+  C102: [118, 130],
+  C202: [206, 130],
 };
 
 const CLASSES = ["C101", "C102", "C201", "C202"];
+const RECEIVERS = ["C101", "C102"];
+const HEAR_FLOOR = -92;
 const LESSON_MINUTES = 40;
 const BREAK_MIN = 5;
 const BREAK_MAX = 10;
@@ -119,6 +150,13 @@ let query = "";
 let uiDirty = true;
 let acc = 0;
 let lastFrame = 0;
+let linkOk = false;
+let linkError = "";
+let session = 0;
+let lastSeq = 0;
+let clientEpoch = 0;
+let publishing = false;
+let pendingBatch = null;
 
 const sim = {
   turn: {},
@@ -163,6 +201,9 @@ function makePerson(id, home) {
     zone: home,
     dest: null,
     history: [{ zone: home, t: 0 }],
+    shown: null,
+    fix: null,
+    shownHistory: [],
     waiting: false,
     nx: a.nx,
     ny: a.ny,
@@ -183,7 +224,7 @@ function buildPeople() {
 function counts() {
   const c = {};
   for (const id of ORDER) c[id] = 0;
-  for (const p of people) c[p.zone] += 1;
+  for (const p of people) if (p.shown) c[p.shown] += 1;
   return c;
 }
 
@@ -196,10 +237,10 @@ function zoneState(n, k) {
 }
 
 function stateLabel(state) {
-  if (state === "empty") return "Пустая зона";
-  if (state === "ok") return "Обычная загрузка";
+  if (state === "empty") return "Пусто";
+  if (state === "ok") return "Норма";
   if (state === "warn") return "Близко к порогу";
-  return "Превышение порога";
+  return "Перегрузка";
 }
 
 function clock(min) {
@@ -291,6 +332,8 @@ function resetRun(autoplay) {
   sim.flows = {};
   sim.peak = {};
   sim.waitingIn = {};
+  sim.stairFlow = 0;
+  sim.stairPeak = 0;
   for (const z of ORDER) sim.peak[z] = 0;
   notePeaks();
   selectedId = null;
@@ -298,6 +341,7 @@ function resetRun(autoplay) {
   running = Boolean(autoplay);
   uiDirty = true;
   buildDots();
+  beginSession();
 }
 
 function notePeaks() {
@@ -376,10 +420,13 @@ function step() {
   }
   sim.waitingIn = waitingIn;
   sim.flows = flows;
+  const stairFlow = (flows["R1→R2"] || 0) + (flows["R2→R1"] || 0);
+  sim.stairFlow = stairFlow;
+  sim.stairPeak = Math.max(sim.stairPeak || 0, stairFlow);
   notePeaks();
   if (t >= endMinute()) running = false;
   uiDirty = true;
-  buildDots();
+  schedulePublish();
 }
 
 function svgEl(name, attrs, parent) {
@@ -389,84 +436,167 @@ function svgEl(name, attrs, parent) {
   return node;
 }
 
+function px(meters) {
+  return meters * M;
+}
+
+function roomBox(rect) {
+  return {
+    x: OX + px(rect.x),
+    y: OY + px(rect.y),
+    w: px(rect.w),
+    h: px(rect.h),
+  };
+}
+
+function drawArrow(svg, x, y, up) {
+  const tip = up ? y - 16 : y + 16;
+  const sign = up ? 1 : -1;
+  svgEl("line", {
+    x1: x, y1: y, x2: x, y2: tip,
+    stroke: "#160C0D", "stroke-width": "1.4", "pointer-events": "none",
+  }, svg);
+  svgEl("polyline", {
+    points: `${x - 4},${tip + sign * 6} ${x},${tip} ${x + 4},${tip + sign * 6}`,
+    fill: "none", stroke: "#160C0D", "stroke-width": "1.4", "pointer-events": "none",
+  }, svg);
+}
+
+function drawStair(svg, stair) {
+  const box = roomBox(stair);
+  const cap = svgEl("text", {
+    class: "stair-cap",
+    x: box.x + box.w / 2,
+    y: box.y - 10,
+    "text-anchor": "middle",
+  }, svg);
+  cap.textContent = "Лестница · марш 1,2 м";
+  const label = svgEl("text", { class: "stair-dir", x: box.x + 8, y: box.y + 16 }, svg);
+  label.textContent = stair.dir;
+
+  const inset = 14;
+  const ix = box.x + inset;
+  const iy = box.y + 26;
+  const iw = box.w - inset * 2;
+  const ih = box.h - 40;
+  const gap = 10;
+  const fw = (iw - gap) / 2;
+  const flights = [[ix, iy, fw, ih], [ix + fw + gap, iy, fw, ih]];
+  for (const [x, y, w, h] of flights) {
+    svgEl("rect", {
+      x, y, width: w, height: h,
+      fill: "none", stroke: "#160C0D", "stroke-width": "1.3", "pointer-events": "none",
+    }, svg);
+    for (let i = 1; i <= 7; i++) {
+      const yy = y + (h * i) / 8;
+      svgEl("line", {
+        x1: x, x2: x + w, y1: yy, y2: yy,
+        stroke: "#160C0D", "stroke-width": "1.1", "pointer-events": "none",
+      }, svg);
+    }
+  }
+  drawArrow(svg, ix + fw + gap / 2, iy + ih * 0.62, stair.up);
+  drawArrow(svg, ix + fw + gap / 2, iy + ih * 0.38, stair.up);
+}
+
 function buildPlans() {
   plansEl.innerHTML = "";
   for (const floor of [1, 2]) {
     const spec = FLOORS[floor];
     const card = document.createElement("article");
     card.className = "floor-card";
-    card.innerHTML = `<div class="floor-head"><h2>${spec.title}</h2></div>`;
+    card.innerHTML = `<div class="floor-head"><h2>${spec.title}</h2><p>${spec.caption}</p></div>`;
     const sheet = document.createElement("div");
     sheet.className = "sheet";
     const svg = svgEl("svg", { viewBox: spec.view, id: `floor-${floor}`, role: "img" }, sheet);
     svg.setAttribute("aria-label", `План, ${spec.title}`);
     const defs = svgEl("defs", {}, svg);
-    const pat = svgEl("pattern", {
-      id: `hatch-${floor}`,
-      patternUnits: "userSpaceOnUse",
-      width: "8",
-      height: "8",
-    }, defs);
-    svgEl("path", { d: "M0 8 L8 0", stroke: "#b7ab9c", "stroke-width": "1.2" }, pat);
+    const blur = svgEl("filter", { id: `blob-${floor}`, x: "-50%", y: "-50%", width: "200%", height: "200%" }, defs);
+    svgEl("feGaussianBlur", { stdDeviation: "7" }, blur);
 
     for (const [id, rect] of Object.entries(spec.rooms)) {
+      const box = roomBox(rect);
       svgEl("rect", {
         "data-zone": id,
         class: "zone",
-        x: rect.x,
-        y: rect.y,
-        width: rect.w,
-        height: rect.h,
-        rx: "2",
+        x: box.x,
+        y: box.y,
+        width: box.w,
+        height: box.h,
       }, svg);
-    }
-    for (const d of spec.doors) {
       svgEl("rect", {
-        x: d.x, y: d.y, width: d.w, height: d.h, fill: "#fffdf9", "pointer-events": "none",
-      }, svg);
-    }
-    const stair = spec.rooms.S12;
-    const hatch = svgEl("rect", {
-      x: stair.x + 8,
-      y: stair.y + 46,
-      width: stair.w - 16,
-      height: stair.h - 78,
-      fill: `url(#hatch-${floor})`,
-      class: "hatch",
-    }, svg);
-    hatch.style.opacity = "0.55";
-    for (let i = 0; i < 8; i++) {
-      const y = stair.y + 58 + i * 18;
-      svgEl("line", {
-        x1: stair.x + 18,
-        x2: stair.x + stair.w - 18,
-        y1: y,
-        y2: y,
-        stroke: "#8d8376",
-        "stroke-width": "1.2",
-        class: "hatch",
+        "data-stroke": id,
+        class: "zone-stroke",
+        x: box.x + 4,
+        y: box.y + 4,
+        width: Math.max(0, box.w - 8),
+        height: Math.max(0, box.h - 8),
       }, svg);
     }
 
-    for (const [id, rect] of Object.entries(spec.rooms)) {
-      const zone = ZONES[id];
-      const narrow = rect.w < 160;
-      svgEl("text", { class: "zid", x: rect.x + 10, y: rect.y + 22 }, svg).textContent = id;
-      const count = svgEl("text", {
-        class: "zcount",
-        x: narrow ? rect.x + 10 : rect.x + rect.w - 10,
-        y: narrow ? rect.y + 40 : rect.y + 22,
-        "text-anchor": narrow ? "start" : "end",
-        "data-count": id,
+    for (const wall of spec.walls) {
+      const [x1, y1, x2, y2] = wall;
+      svgEl("line", {
+        class: "wall",
+        x1: OX + px(x1),
+        y1: OY + px(y1),
+        x2: OX + px(x2),
+        y2: OY + px(y2),
       }, svg);
-      count.textContent = "0";
-      const sub = id === "S12" ? spec.stair : `${zone.short}, ${zone.area} м²`;
-      svgEl("text", { class: "zname", x: rect.x + 10, y: rect.y + (narrow ? 58 : 42) }, svg).textContent = sub;
-      if (id === "S12") {
-        svgEl("text", { class: "zsub", x: rect.x + 10, y: rect.y + rect.h - 12 }, svg).textContent = "опасное место";
+    }
+
+    for (const door of spec.doors) {
+      const thick = 8;
+      const x = door.vertical ? OX + px(door.x) - thick / 2 : OX + px(door.x);
+      const y = door.vertical ? OY + px(door.y) : OY + px(door.y) - thick / 2;
+      const w = door.vertical ? thick : px(door.w);
+      const h = door.vertical ? px(door.h) : thick;
+      svgEl("rect", {
+        "data-flow": door.edge,
+        x, y, width: w, height: h,
+        fill: "#fffdf9", stroke: "none", "pointer-events": "none",
+      }, svg);
+    }
+
+    drawStair(svg, spec.stair);
+
+    for (const [id, rect] of Object.entries(spec.rooms)) {
+      const box = roomBox(rect);
+      const zone = ZONES[id];
+      const label = svgEl("text", { class: "zid", x: box.x + 8, y: box.y + 16 }, svg);
+      label.textContent = `${id}  ${zone.area} м²`;
+      if (RECEIVERS.includes(id)) {
+        const mark = svgEl("text", {
+          class: "recv",
+          x: box.x + box.w - 8,
+          y: box.y + 16,
+          "text-anchor": "end",
+        }, svg);
+        mark.textContent = "приём";
       }
     }
 
+    if (spec.scale) {
+      const x = OX;
+      const y = OY + px(9.5) + 26;
+      svgEl("line", {
+        x1: x, x2: x + px(5), y1: y, y2: y,
+        stroke: "#160C0D", "stroke-width": "1.4", "pointer-events": "none",
+      }, svg);
+      for (const tick of [0, 5]) {
+        const tx = x + px(tick);
+        svgEl("line", {
+          x1: tx, x2: tx, y1: y - 5, y2: y + 5,
+          stroke: "#160C0D", "stroke-width": "1.4", "pointer-events": "none",
+        }, svg);
+      }
+      const a = svgEl("text", { class: "scale-label", x, y: y + 16 }, svg);
+      a.textContent = "0";
+      const b = svgEl("text", { class: "scale-label", x: x + px(5), y: y + 16, "text-anchor": "end" }, svg);
+      b.textContent = "5 м";
+    }
+
+    svgEl("g", { id: `spots-${floor}` }, svg);
     const peopleLayer = svgEl("g", { id: `people-${floor}` }, svg);
     sheet.appendChild(svg);
     card.appendChild(sheet);
@@ -487,7 +617,18 @@ function onPlanClick(event) {
 }
 
 function floorsOf(zone) {
-  return zone === "S12" ? [1, 2] : [ZONES[zone].floor];
+  return [ZONES[zone].floor];
+}
+
+function personPoint(person) {
+  const rect = roomBox(FLOORS[ZONES[person.shown].floor].rooms[person.shown]);
+  const padX = 12;
+  const padTop = rect.h < 70 ? 24 : 28;
+  const padBot = 10;
+  return {
+    x: rect.x + padX + person.nx * (rect.w - padX * 2),
+    y: rect.y + padTop + person.ny * (rect.h - padTop - padBot),
+  };
 }
 
 function buildDots() {
@@ -496,7 +637,8 @@ function buildDots() {
     layer.innerHTML = "";
   }
   for (const p of people) {
-    for (const floor of floorsOf(p.zone)) {
+    if (!p.shown) continue;
+    for (const floor of floorsOf(p.shown)) {
       const layer = document.getElementById(`people-${floor}`);
       const g = svgEl("g", { "data-person": p.id, "data-floor": String(floor) }, layer);
       svgEl("circle", { class: "tag", r: "7", cx: "0", cy: "0" }, g);
@@ -510,38 +652,57 @@ function renderDots() {
   const c = counts();
   for (const floor of [1, 2]) {
     const svg = document.getElementById(`floor-${floor}`);
-    const focus = selectedId
-      ? people.find((p) => p.id === selectedId)?.zone
-      : selectedZone;
+    const focusPerson = selectedId ? people.find((p) => p.id === selectedId) : null;
+    const focus = focusPerson ? focusPerson.shown : selectedZone;
     for (const id of Object.keys(FLOORS[floor].rooms)) {
       const rect = svg.querySelector(`rect[data-zone="${id}"]`);
+      const stroke = svg.querySelector(`[data-stroke="${id}"]`);
       const state = zoneState(c[id], ZONES[id].k);
-      rect.setAttribute("class", `zone ${state}${focus === id ? " focus" : ""}`);
-      const label = svg.querySelector(`[data-count="${id}"]`);
-      label.textContent = `${c[id]}/${ZONES[id].k}`;
+      rect.setAttribute("class", `zone ${state}`);
+      stroke.setAttribute("class", `zone-stroke ${state}${focus === id ? " focus" : ""}`);
+    }
+    svg.querySelectorAll("[data-flow]").forEach((mark) => {
+      const [a, b] = mark.dataset.flow.split("|");
+      const flow = (sim.flows[`${a}→${b}`] || 0) + (sim.flows[`${b}→${a}`] || 0);
+      const edge = EDGES.find((item) => (item.a === a && item.b === b) || (item.a === b && item.b === a));
+      mark.setAttribute("stroke", edge && flow > edge.cap ? "#DA6263" : "none");
+      mark.setAttribute("stroke-width", "3");
+    });
+
+    const spots = document.getElementById(`spots-${floor}`);
+    spots.innerHTML = "";
+    for (const p of people) {
+      if (!p.shown || ZONES[p.shown].floor !== floor) continue;
+      const state = zoneState(c[p.shown], ZONES[p.shown].k);
+      if (state !== "warn" && state !== "over") continue;
+      const point = personPoint(p);
+      svgEl("circle", {
+        cx: point.x.toFixed(1),
+        cy: point.y.toFixed(1),
+        r: "14",
+        fill: state === "over" ? "#DA6263" : "#F4D654",
+        opacity: "0.7",
+        filter: `url(#blob-${floor})`,
+      }, spots);
     }
   }
 
   for (const p of people) {
+    if (!p.shown) continue;
     for (const floor of [1, 2]) {
       const layer = document.getElementById(`people-${floor}`);
       const g = layer.querySelector(`[data-person="${p.id}"]`);
       if (!g) continue;
-      const show = floorsOf(p.zone).includes(floor);
+      const show = floorsOf(p.shown).includes(floor);
       g.style.display = show ? "" : "none";
       if (!show) continue;
-      const rect = FLOORS[floor].rooms[p.zone];
-      const padX = 14;
-      const padTop = rect.w < 160 ? 72 : 52;
-      const padBot = p.zone === "S12" ? 28 : 12;
-      const x = rect.x + padX + p.nx * (rect.w - padX * 2);
-      const y = rect.y + padTop + p.ny * (rect.h - padTop - padBot);
+      const point = personPoint(p);
       const circle = g.querySelector("circle");
-      circle.setAttribute("cx", x.toFixed(1));
-      circle.setAttribute("cy", y.toFixed(1));
+      circle.setAttribute("cx", point.x.toFixed(1));
+      circle.setAttribute("cy", point.y.toFixed(1));
       const selected = p.id === selectedId;
-      circle.setAttribute("r", selected ? "9" : "6.5");
-      circle.setAttribute("fill", selected ? "#0f6e73" : "#1c1915");
+      circle.setAttribute("r", selected ? "6.5" : "4.2");
+      circle.setAttribute("fill", "#160C0D");
       circle.setAttribute("class", `tag${selected ? " sel" : ""}${p.waiting ? " wait" : ""}`);
     }
   }
@@ -549,7 +710,8 @@ function renderDots() {
 
 function renderGraph(c) {
   const wrap = document.getElementById("graphWrap");
-  const focus = selectedId ? people.find((p) => p.id === selectedId)?.zone : selectedZone;
+  const focusPerson = selectedId ? people.find((p) => p.id === selectedId) : null;
+  const focus = focusPerson ? focusPerson.shown : selectedZone;
   const lines = EDGES.map((e) => {
     const [x1, y1] = GPOS[e.a];
     const [x2, y2] = GPOS[e.b];
@@ -558,13 +720,14 @@ function renderGraph(c) {
   const nodes = ORDER.map((id) => {
     const [x, y] = GPOS[id];
     const state = zoneState(c[id], ZONES[id].k);
-    const fill = state === "empty" ? "#f3efe8" : state === "ok" ? "#d5ebe3" : state === "warn" ? "#f3dd9a" : "#f0b2a8";
-    const stroke = focus === id ? "#0f6e73" : "#2a241e";
-    const width = focus === id ? 3 : 1.4;
-    return `<rect class="gnode" x="${x - 26}" y="${y - 14}" width="52" height="28" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="${width}" data-zone="${id}"></rect>
+    const fill = state === "empty" ? "#D0D0D0" : "#EDEBEE";
+    const stroke = focus === id ? "#0f6e73" : state === "empty" ? "#666666" : state === "warn" ? "#F4D654" : state === "over" ? "#DA6263" : "#160C0D";
+    const dash = state === "empty" || state === "warn" ? "5 3" : "none";
+    const width = focus === id ? 2.4 : state === "ok" ? 1.2 : 2;
+    return `<rect class="gnode" x="${x - 26}" y="${y - 14}" width="52" height="28" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="${width}" stroke-dasharray="${dash}" data-zone="${id}"></rect>
       <text class="gtext" x="${x}" y="${y + 4}">${id}</text>`;
   }).join("");
-  wrap.innerHTML = `<h3>Связи</h3><svg viewBox="0 0 290 156">${lines}${nodes}</svg>`;
+  wrap.innerHTML = `<h3>Связи</h3><svg viewBox="0 0 250 160">${lines}${nodes}</svg>`;
 }
 
 function renderRoster(c) {
@@ -572,7 +735,7 @@ function renderRoster(c) {
   let html = "";
   for (const id of ORDER) {
     const list = people.filter((p) => {
-      if (p.zone !== id) return false;
+      if (p.shown !== id) return false;
       if (!q) return true;
       return p.id.toLowerCase().includes(q) || ZONES[id].name.toLowerCase().includes(q);
     });
@@ -580,26 +743,31 @@ function renderRoster(c) {
     const state = zoneState(c[id], ZONES[id].k);
     html += `<button type="button" class="group-h" data-zone="${id}"><span>${esc(ZONES[id].name)}</span><span>${c[id]}/${ZONES[id].k}</span></button>`;
     for (const p of list) {
-      const mark = p.waiting ? "<small>ждёт</small>" : `<span>${esc(stateLabel(state))}</span>`;
-      html += `<button type="button" class="person${p.id === selectedId ? " on" : ""}${p.waiting ? " wait" : ""}" data-id="${p.id}"><b>${esc(p.id)}</b>${mark}</button>`;
+      html += `<button type="button" class="person${p.id === selectedId ? " on" : ""}" data-id="${p.id}"><b>${esc(p.id)}</b><span>${esc(stateLabel(state))}</span></button>`;
     }
   }
-  if (!html) html = `<p class="meta">Никого не найдено.</p>`;
+  const outside = people.filter((p) => !p.shown && (!q || p.id.toLowerCase().includes(q)));
+  if (!q && people.some((p) => !p.shown)) {
+    const hidden = people.filter((p) => !p.shown).length;
+    html += `<p class="roster-note">Вне приёма: ${hidden}. Эти метки не слышат ${esc(RECEIVERS.join(" и "))}.</p>`;
+  } else if (q && outside.length) {
+    html += `<button type="button" class="group-h"><span>Вне приёма</span><span>${outside.length}</span></button>`;
+    for (const p of outside) {
+      html += `<button type="button" class="person${p.id === selectedId ? " on" : ""}" data-id="${p.id}"><b>${esc(p.id)}</b><span>нет сигнала</span></button>`;
+    }
+  }
+  if (!html) html = `<p class="roster-note">Никого не найдено.</p>`;
   rosterEl.innerHTML = html;
 }
 
 function rssiRows(person) {
-  const rows = ORDER.map((id) => {
-    const noise = ((hash(person.id + id) + t * 13) % 7) - 3;
-    let value = -99 + (noise % 3);
-    if (id === person.zone) value = -62 + noise;
-    else if (ADJ[person.zone].includes(id)) value = -84 + noise;
-    return { id, value };
-  });
-  rows.sort((a, b) => b.value - a.value);
-  return rows.slice(0, 4).map((r) => {
-    const here = r.id === person.zone;
-    return `<tr class="${here ? "here" : ""}"><td>${esc(r.id)} · ${esc(ZONES[r.id].short)}</td><td class="num">${r.value} дБм</td></tr>`;
+  const heard = {};
+  for (const row of person.fix?.heard || []) heard[row.room] = row.rssi;
+  return RECEIVERS.map((id) => {
+    const value = heard[id];
+    const here = person.shown === id;
+    const text = value == null ? "—" : `${value} дБм`;
+    return `<tr class="${here ? "here" : ""}"><td>${esc(id)} · ${esc(ZONES[id].short)}</td><td class="num">${text}</td></tr>`;
   }).join("");
 }
 
@@ -610,23 +778,25 @@ function renderDetail(c) {
       detailEl.innerHTML = "";
       return;
     }
-    const zone = ZONES[p.zone];
-    const n = c[p.zone];
-    const state = zoneState(n, zone.k);
-    const u = n / zone.k;
-    const path = p.history.map((h) => `<li><time>${clock(h.t)}</time>${esc(ZONES[h.zone].name)}</li>`).join("");
-    const hop = nextHop(p.zone, p.dest);
-    let motion = "В помещении.";
-    if (hop && p.waiting) motion = `Ждёт проход в ${ZONES[hop].name}.`;
-    else if (p.dest && p.dest !== p.zone) motion = `Идёт в ${ZONES[p.dest].name}.`;
-    else if (p.zone === p.home && phaseAt(t) === "lesson") motion = "На уроке.";
-    else if (p.zone === p.home) motion = "В своём кабинете.";
+    const zone = p.shown ? ZONES[p.shown] : null;
+    const n = zone ? c[p.shown] : 0;
+    const state = zone ? zoneState(n, zone.k) : "empty";
+    const where = zone ? zone.name : "Вне приёма";
+    const pill = zone ? stateLabel(state) : "Нет сигнала";
+    const decision = zone
+      ? `Комната выбрана по более сильному сигналу: ${p.fix.rssi} дБм.`
+      : `${RECEIVERS.join(" и ")} эту метку не слышат.`;
+    const load = zone ? ` Загрузка зоны ${n}/${zone.k} · ${Math.round((n / zone.k) * 100)}%.` : "";
+    const path = p.shownHistory.map((h) => {
+      const name = h.zone ? ZONES[h.zone].name : "Вне приёма";
+      return `<li><time>${clock(h.t)}</time>${esc(name)}</li>`;
+    }).join("");
     detailEl.innerHTML = `
       <p class="card-title">Человек</p>
       <p class="who">${esc(p.id)}</p>
-      <p class="where">${esc(zone.name)}</p>
-      <span class="pill ${state}">${esc(stateLabel(state))}</span>
-      <p class="meta">${esc(motion)} Свой кабинет — ${esc(ZONES[p.home].name)}. Загрузка зоны ${n}/${zone.k} · ${Math.round(u * 100)}%.</p>
+      <p class="where">${esc(where)}</p>
+      <span class="pill ${state}">${esc(pill)}</span>
+      <p class="meta">${esc(decision)} Свой кабинет — ${esc(ZONES[p.home].name)}.${esc(load)}</p>
       <p class="card-title">Сигнал</p>
       <table class="rssi"><thead><tr><th>Помещение</th><th></th></tr></thead><tbody>${rssiRows(p)}</tbody></table>
       <p class="card-title">Где был</p>
@@ -640,8 +810,8 @@ function renderDetail(c) {
     const state = zoneState(n, zone.k);
     const over = Math.max(0, n - zone.k);
     const density = (n / zone.area).toFixed(2).replace(".", ",");
-    const inside = people.filter((p) => p.zone === selectedZone);
-    const buttons = inside.map((p) => `<button type="button" class="person" data-id="${p.id}"><b>${esc(p.id)}</b><span>${p.waiting ? "ждёт" : "на месте"}</span></button>`).join("");
+    const inside = people.filter((p) => p.shown === selectedZone);
+    const buttons = inside.map((p) => `<button type="button" class="person" data-id="${p.id}"><b>${esc(p.id)}</b><span>по сигналу</span></button>`).join("");
     detailEl.innerHTML = `
       <p class="card-title">Помещение</p>
       <p class="who">${esc(selectedZone)}</p>
@@ -664,17 +834,23 @@ function renderDetail(c) {
 
   detailEl.innerHTML = `
     <p class="card-title">Слежение</p>
-    <p class="where">Выберите человека</p>`;
+    <p class="where">Выберите человека</p>
+    <p class="meta">Место берётся из минутных отчётов. Сейчас слушают ${esc(RECEIVERS.join(" и "))}.</p>`;
 }
 
 function renderAlerts(c) {
   const blocks = [];
-  const stair = c.S12;
-  const sk = ZONES.S12.k;
-  if (stair > sk) {
-    blocks.push(`<div class="alert danger"><b>Лестница.</b> ${stair} из ${sk}.</div>`);
-  } else if (stair >= sk * 0.8 && stair > 0) {
-    blocks.push(`<div class="alert warn"><b>Лестница.</b> ${stair} из ${sk}.</div>`);
+  if (linkError) blocks.push(`<div class="alert warn"><b>Нет приёма.</b> ${esc(linkError)}</div>`);
+  const crowded = EDGES.filter((edge) => {
+    const flow = (sim.flows[`${edge.a}→${edge.b}`] || 0) + (sim.flows[`${edge.b}→${edge.a}`] || 0);
+    return flow > edge.cap;
+  });
+  if (crowded.length) {
+    const text = crowded.map((edge) => {
+      const flow = (sim.flows[`${edge.a}→${edge.b}`] || 0) + (sim.flows[`${edge.b}→${edge.a}`] || 0);
+      return `${edge.a}–${edge.b}: ${flow} из ${edge.cap}`;
+    }).join("; ");
+    blocks.push(`<div class="alert danger"><b>Проход перегружен.</b> ${esc(text)}.</div>`);
   }
 
   const overs = ORDER.filter((id) => c[id] > ZONES[id].k);
@@ -692,17 +868,18 @@ function renderAlerts(c) {
 }
 
 function renderStats(c) {
-  const sum = ORDER.reduce((s, id) => s + c[id], 0);
-  const ok = sum === people.length;
-  const hot = (sim.peak.S12 || 0) > ZONES.S12.k;
+  const placed = people.filter((p) => p.shown).length;
+  const hot = sim.stairFlow > STAIR_Q;
+  const link = linkError ? "нет связи" : RECEIVERS.join(" · ");
   statsEl.innerHTML = `
     <div class="chip"><span>Время</span><strong>${t} / ${endMinute()} мин</strong></div>
     <div class="chip"><span>Скорость</span><strong>${speed}×</strong></div>
-    <div class="chip"><span>Люди</span><strong>${sum}${ok ? "" : " !"}</strong></div>
-    <div class="chip${hot ? " hot" : ""}"><span>Макс. на лестнице</span><strong>${sim.peak.S12 || 0} / ${ZONES.S12.k}</strong></div>
+    <div class="chip"><span>На карте</span><strong>${placed} / ${people.length}</strong></div>
+    <div class="chip${linkError ? " hot" : ""}"><span>Приём</span><strong>${esc(link)}</strong></div>
+    <div class="chip${hot ? " hot" : ""}"><span>Лестница</span><strong>${sim.stairFlow} / ${STAIR_Q}</strong></div>
     <div class="chip"><span>Сейчас</span><strong>${esc(phaseLabel(t))}</strong></div>`;
 
-  document.getElementById("btnPlay").textContent = t >= endMinute() ? "С начала" : running ? "Пауза" : "Пуск";
+  document.getElementById("btnPlay").textContent = running ? "Пауза" : "Пуск";
   document.querySelectorAll("#speeds button").forEach((btn) => {
     btn.setAttribute("aria-pressed", Number(btn.dataset.speed) === speed ? "true" : "false");
   });
@@ -782,7 +959,15 @@ function wire() {
     running = false;
     step();
   });
-  document.getElementById("btnReset").addEventListener("click", () => resetRun(false));
+  document.getElementById("btnReset").addEventListener("click", () => {
+    running = false;
+    let guard = 0;
+    while (t < endMinute() && guard < 80) {
+      step();
+      guard += 1;
+    }
+    uiDirty = true;
+  });
   document.getElementById("search").addEventListener("input", (event) => {
     query = event.target.value;
     uiDirty = true;
@@ -812,10 +997,146 @@ function wire() {
   legend.innerHTML = `
     <h3>Цвет зоны</h3>
     <div class="swatch"><i class="empty"></i><span>Пусто</span></div>
-    <div class="swatch"><i class="ok"></i><span>Меньше 80% порога</span></div>
-    <div class="swatch"><i class="warn"></i><span>От 80% до порога</span></div>
-    <div class="swatch"><i class="over"></i><span>Выше порога</span></div>
-    <div class="swatch"><i class="stair"></i><span>Лестница, опасное место</span></div>`;
+    <div class="swatch"><i class="ok"></i><span>Норма</span></div>
+    <div class="swatch"><i class="warn"></i><span>Близко к порогу</span></div>
+    <div class="swatch"><i class="over"></i><span>Перегрузка</span></div>`;
+}
+
+function receiverRssi(person, room) {
+  const noise = ((hash(person.id + room) + t * 13) % 7) - 3;
+  if (person.zone === room) return -62 + noise;
+  if (RECEIVERS.includes(person.zone)) return -88 + noise;
+  return null;
+}
+
+function tagsHeardBy(room) {
+  const tags = [];
+  for (const person of people) {
+    const rssi = receiverRssi(person, room);
+    if (rssi == null || rssi < HEAR_FLOOR) continue;
+    tags.push({ id: person.id, rssi });
+  }
+  return tags;
+}
+
+function buildBatch() {
+  return {
+    minute: t,
+    reports: RECEIVERS.map((room) => ({
+      room,
+      minute: t,
+      tags: tagsHeardBy(room),
+    })),
+  };
+}
+
+function linkDown(message) {
+  linkOk = false;
+  linkError = message;
+  uiDirty = true;
+}
+
+function applyLocations(data, token) {
+  if (token != null && token !== clientEpoch) return;
+  if (!data || data.session !== session) return;
+  if (linkError || !linkOk) {
+    linkOk = true;
+    linkError = "";
+    uiDirty = true;
+  }
+  if (typeof data.seq !== "number" || data.seq <= lastSeq) return;
+  lastSeq = data.seq;
+  linkOk = true;
+  linkError = "";
+  const byId = new Map();
+  for (const item of data.people || []) byId.set(item.id, item);
+  for (const person of people) {
+    const fix = byId.get(person.id) || null;
+    const room = fix ? fix.room : null;
+    if (room !== person.shown && (room || person.shown)) {
+      person.shownHistory.push({ zone: room, t: data.minute ?? t });
+      if (room) {
+        const anchor = anchorNorm(person.id);
+        person.nx = anchor.nx;
+        person.ny = anchor.ny;
+        person.tnx = anchor.nx;
+        person.tny = anchor.ny;
+      }
+    }
+    person.shown = room;
+    person.fix = fix;
+  }
+  buildDots();
+  renderPanels();
+  uiDirty = false;
+}
+
+function schedulePublish() {
+  pendingBatch = buildBatch();
+  pump();
+}
+
+function pump() {
+  if (publishing || !pendingBatch || !session) return;
+  const batch = pendingBatch;
+  pendingBatch = null;
+  const token = clientEpoch;
+  publishing = true;
+  fetch("/api/reports", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(batch),
+  })
+    .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+    .then(({ ok, data }) => {
+      if (!ok) throw new Error(data.error || "report");
+      applyLocations(data, token);
+    })
+    .catch(() => {
+      if (token !== clientEpoch) return;
+      linkDown("Сервер отчётов не отвечает. Откройте карту через приём на порту 8765.");
+    })
+    .finally(() => {
+      publishing = false;
+      pump();
+    });
+}
+
+function beginSession() {
+  session = 0;
+  lastSeq = 0;
+  pendingBatch = null;
+  const token = ++clientEpoch;
+  fetch("/api/reset", { method: "POST" })
+    .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+    .then(({ ok, data }) => {
+      if (token !== clientEpoch) return;
+      if (!ok) throw new Error(data.error || "reset");
+      session = data.session;
+      lastSeq = 0;
+      linkOk = true;
+      linkError = "";
+      schedulePublish();
+    })
+    .catch(() => {
+      if (token !== clientEpoch) return;
+      linkDown("Сервер отчётов не отвечает. Откройте карту через приём на порту 8765.");
+    });
+}
+
+function pollLocations() {
+  if (!session || publishing) return;
+  const token = clientEpoch;
+  fetch("/api/locations")
+    .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+    .then(({ ok, data }) => {
+      if (!ok) throw new Error("locations");
+      applyLocations(data, token);
+    })
+    .catch(() => {
+      if (token !== clientEpoch) return;
+      linkDown("Сервер отчётов не отвечает. Откройте карту через приём на порту 8765.");
+    });
 }
 
 buildPlans();
@@ -823,4 +1144,5 @@ wire();
 resetRun(false);
 renderPanels();
 uiDirty = false;
+setInterval(pollLocations, 1000);
 requestAnimationFrame(frame);
