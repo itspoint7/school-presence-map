@@ -82,15 +82,16 @@ async function poll(){
   if(+rooms<2){title.textContent='Нет модели комнат';info.textContent='Запишите минимум две комнаты на ноутбуке и передайте модель по USB.'}
   else if(!+seq){title.textContent='Идёт сканирование';info.textContent='Комнат в модели: '+rooms}
   else{
-   title.textContent=+ok?name:(name?'Не определена · была: '+name:'Комната не определена')
-   info.textContent='Комнат в модели: '+rooms+' · '+(+points<0?'Ошибка скана':'Точек: '+points)+
-     ' · скан '+age+' с назад'+(+ok?'':' · держим последнюю')
+   title.textContent=+ok?name:'Не определена'
+   info.textContent=(+ok?'':(name?'последняя: '+name+' · держим · ':''))+
+     'Комнат в модели: '+rooms+' · '+(+points<0?'Ошибка скана':'Точек: '+points)+' · скан '+age+' с назад'
   }
   let rows=''
   for(let i=0;i<+s[6];++i){
    const id=s[7+4*i],tagAge=s[8+4*i],tagName=s[9+4*i],tagOk=s[10+4*i]
-   rows+='<h1>'+(+tagOk?tagName:(tagName?'Не определена · была: '+tagName:'Не определена'))+'</h1>'+
-    '<p>метка '+id+' · скан '+tagAge+' с назад'+(+tagOk?'':' · держим последнюю')+'</p>'
+   rows+='<h1>'+(+tagOk?tagName:'Не определена')+'</h1>'+
+    '<p>метка '+id+(+tagOk?'':(tagName?' · последняя: '+tagName+' · держим':''))+
+    ' · скан '+tagAge+' с назад</p>'
   }
   list.innerHTML=rows||'<h1>Молчат</h1><p>Запусти скрипт из памятки на телефоне-метке</p>'
  }catch{title.textContent='Нет связи с платой';info.textContent='Проверьте подключение к ESP32-Rooms';list.innerHTML='<h1>—</h1><p></p>'}
@@ -116,8 +117,8 @@ async function poll(){
   for(let i=0;i<+s[6];++i) if(s[7+4*i]===id){age=s[8+4*i];name=s[9+4*i];ok=+s[10+4*i]}
   if(age===null){title.textContent='Метка молчит';info.textContent='Запусти на этом телефоне скрипт с именем '+id}
   else{
-   title.textContent=ok?name:(name?'Не определена · была: '+name:'Не определена')
-   info.textContent='скан '+age+' с назад'+(ok?'':' · держим последнюю')
+   title.textContent=ok?name:'Не определена'
+   info.textContent=(ok?'':(name?'последняя: '+name+' · держим · ':''))+'скан '+age+' с назад'
   }
  }catch{title.textContent='Нет связи с платой';info.textContent='Проверьте подключение к ESP32-Rooms'}
  setTimeout(poll,1500)
