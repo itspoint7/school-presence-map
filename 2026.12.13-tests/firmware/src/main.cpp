@@ -12,7 +12,10 @@ constexpr int capacity = 24;
 constexpr uint32_t period = 5000;
 Room rooms[capacity], incoming[capacity];
 int roomCount = 0, expected = 0, received = 0, result = -1, found = 0;
-uint32_t boot, seq = 0, started, completed;
+int lastResult = -1, tagResult = -1, tagLast = -1;
+bool tagSeen = false;
+uint32_t boot, seq = 0, started, completed, tagAt = 0;
+Point tagPoints[96];
 bool scanning = false;
 wifi_ap_record_t records[96];
 QueueHandle_t scanDone;
@@ -58,20 +61,33 @@ Preferences prefs;
 
 const char page[] PROGMEM = R"HTML(<!doctype html><html lang="ru"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Где я?</title><style>body{font:18px system-ui;margin:12vh auto;max-width:420px;padding:24px;color:#182641;background:#f2f4f7}h1{font-size:32px;overflow-wrap:anywhere}p{color:#465977}</style>
-<div>ESP32 · Текущая комната</div><h1 id="room">Ожидание…</h1><p id="info"></p>
+<title>Где я?</title><style>body{font:18px system-ui;margin:8vh auto;max-width:420px;padding:24px;color:#182641;background:#f2f4f7}h1{font-size:26px;overflow-wrap:anywhere}p{color:#465977;margin:4px 0 28px}h1+p{border-bottom:1px solid #dde;padding-bottom:20px}.sub{color:#7c8aa5;font-size:14px;text-transform:uppercase;letter-spacing:.06em}</style>
+<p class="sub">Плата · текущая комната</p><h1 id="room">Ожидание…</h1><p id="info"></p>
+<p class="sub">Телефон-метка</p><h1 id="tag">Молчит</h1><p id="tagInfo"></p>
 <script>
 async function poll(){
- const title=document.getElementById('room'),info=document.getElementById('info')
+ const title=document.getElementById('room'),info=document.getElementById('info'),
+       tag=document.getElementById('tag'),tagInfo=document.getElementById('tagInfo')
  try{
   const c=new AbortController(),timer=setTimeout(()=>c.abort(),8000)
   const r=await fetch('/status',{cache:'no-store',signal:c.signal})
-  const [rooms,seq,points,age,name]=(await r.text()).split('\n')
+  const s=(await r.text()).split('\n')
   clearTimeout(timer)
-  title.textContent=+rooms<2?'Нет модели комнат':!+seq?'Идёт сканирование':+age>15?'Нет свежих данных':name||'Комната не определена'
-  info.textContent=+rooms<2?'Запишите минимум две комнаты на ноутбуке и передайте модель по USB.':
-    'Комнат в модели: '+rooms+' · '+(+points<0?'Ошибка скана':'Точек: '+points)+' · '+age+' с назад'
- }catch{title.textContent='Нет связи с платой';info.textContent='Проверьте подключение к ESP32-Rooms'}
+  const rooms=s[0],seq=s[1],points=s[2],age=s[3],name=s[4],ok=s[5],
+        tagAge=s[6],tagName=s[7],tagOk=s[8]
+  if(+rooms<2){title.textContent='Нет модели комнат';info.textContent='Запишите минимум две комнаты на ноутбуке и передайте модель по USB.'}
+  else if(!+seq){title.textContent='Идёт сканирование';info.textContent='Комнат в модели: '+rooms}
+  else{
+   title.textContent=+ok?name:(name?'Не определена · была: '+name:'Комната не определена')
+   info.textContent='Комнат в модели: '+rooms+' · '+(+points<0?'Ошибка скана':'Точек: '+points)+
+     ' · скан '+age+' с назад'+(+ok?'':' · держим последнюю')
+  }
+  if(+tagAge<0){tag.textContent='Метка молчит';tagInfo.textContent='Запусти скрипт из памятки на телефоне-метке'}
+  else{
+   tag.textContent=+tagOk?tagName:(tagName?'Не определена · была: '+tagName:'Не определена')
+   tagInfo.textContent='Скан с телефона '+tagAge+' с назад'+(+tagOk?'':' · держим последнюю')
+  }
+ }catch{title.textContent='Нет связи с платой';info.textContent='Проверьте подключение к ESP32-Rooms';tag.textContent='—';tagInfo.textContent=''}
  setTimeout(poll,1500)
 }
 poll()
@@ -108,6 +124,9 @@ void command(const String &line) {
             memcpy(rooms, incoming, size);
             roomCount = received;
             result = -1;
+            lastResult = -1;
+            tagResult = -1;
+            tagLast = -1;
             expected = 0;
             Serial.println("SAVED");
             return;
@@ -144,6 +163,7 @@ void finishScan(int count) {
     }
     Serial.println("]}");
     result = predict(rooms, roomCount, scan, size);
+    if (result >= 0) lastResult = result;
 
     scanning = false;
 }
@@ -162,10 +182,31 @@ void setup() {
     if (!WiFi.softAP(ssid, password)) Serial.println("AP FAILED");
     boot = esp_random();
     web.on("/", [](){web.send_P(200, "text/html; charset=utf-8", page);});
+    web.on("/api/tag", HTTP_POST, [](){
+        // shortcut: тело видно только при Content-Type: text/plain; без него платформа парсит форму — проверить по железу
+        int n = parseTag(web.arg("plain").c_str(), tagPoints, 96);
+        tagResult = n ? predictTag(rooms, roomCount, tagPoints, n) : -1;
+        tagAt = millis();
+        tagSeen = true;
+        if (tagResult >= 0) tagLast = tagResult;
+        String body = tagResult >= 0 ? rooms[tagResult].name : String("не определена");
+        web.sendHeader("Cache-Control", "no-store");
+        web.send(200, "text/plain; charset=utf-8", body);
+    });
     web.on("/status", [](){
         String body = String(roomCount) + "\n" + seq + "\n" + found + "\n"
                     + (millis()-completed)/1000 + "\n";
         if (result >= 0) body += rooms[result].name;
+        else if (lastResult >= 0) body += rooms[lastResult].name;
+        body += "\n";
+        body += result >= 0 ? "1" : "0";
+        body += "\n";
+        body += tagSeen ? String((millis()-tagAt)/1000) : String("-1");
+        body += "\n";
+        if (tagResult >= 0) body += rooms[tagResult].name;
+        else if (tagLast >= 0) body += rooms[tagLast].name;
+        body += "\n";
+        body += tagResult >= 0 ? "1" : "0";
         web.sendHeader("Cache-Control", "no-store");
         web.send(200, "text/plain; charset=utf-8", body);
     });
