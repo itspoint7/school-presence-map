@@ -117,5 +117,7 @@ inline int predictTag(const Room *rooms, int n, const Point *scan, int size) {
         if (score < best) { second = best; best = score; index = i; }
         else if (score < second) second = score;
     }
-    return best <= 14 && second - best >= 2 ? index : -1;
+    // настоящая комната на чужом устройстве даёт разброс 3–5 дБ, похожее
+    // место (коридор) — около 10; порог 7 между ними, по живым замерам
+    return best <= 7 && second - best >= 2 ? index : -1;
 }

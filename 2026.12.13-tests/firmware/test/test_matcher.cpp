@@ -119,6 +119,27 @@ void test_predict_tag_survives_flicker() {
     TEST_ASSERT_EQUAL_INT(0, predictTag(rooms, 2, scan, 3));
 }
 
+void test_predict_tag_rejects_lookalike_place() {
+    // коридор: сетей комнаты видно много, но разброс уровней после
+    // вычитания сдвига ~10 дБ — не комната
+    const uint8_t macs[8][6] = {
+        {0x11,0x11,0x11,0x11,0x11,0x11}, {0x12,0x12,0x12,0x12,0x12,0x12},
+        {0x13,0x13,0x13,0x13,0x13,0x13}, {0x14,0x14,0x14,0x14,0x14,0x14},
+        {0x15,0x15,0x15,0x15,0x15,0x15}, {0x16,0x16,0x16,0x16,0x16,0x16},
+        {0x17,0x17,0x17,0x17,0x17,0x17}, {0x18,0x18,0x18,0x18,0x18,0x18},
+    };
+    Room room = {};
+    strcpy(room.name, "826");
+    room.count = 8;
+    const int refs[8] = {-60, -40, -70, -50, -45, -65, -55, -75};
+    for (int i = 0; i < 8; ++i) { memcpy(room.points[i].mac, macs[i], 6); room.points[i].dbm = refs[i]; }
+
+    const int seen[8] = {-46, -48, -76, -34, -27, -55, -45, -54};
+    Point scan[8] = {};
+    for (int i = 0; i < 8; ++i) { memcpy(scan[i].mac, macs[i], 6); scan[i].dbm = seen[i]; }
+    TEST_ASSERT_EQUAL_INT(-1, predictTag(&room, 1, scan, 8));
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_parse_tag_lines);
@@ -126,5 +147,6 @@ int main() {
     RUN_TEST(test_predict_picks_closest_room);
     RUN_TEST(test_predict_tag_tolerant_to_device);
     RUN_TEST(test_predict_tag_survives_flicker);
+    RUN_TEST(test_predict_tag_rejects_lookalike_place);
     return UNITY_END();
 }
