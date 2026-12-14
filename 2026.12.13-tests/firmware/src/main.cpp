@@ -20,6 +20,10 @@ struct Tag {
     bool seen = false;
 };
 Tag tags[4];
+String recRoom, recTag, lastMsg;
+int recTarget = 0, recHave = 0;
+Point rec[30][96];
+int recCount[30];
 uint32_t boot, seq = 0, started, completed;
 Point tagPoints[96];
 bool scanning = false;
@@ -70,6 +74,7 @@ const char page[] PROGMEM = R"HTML(<!doctype html><html lang="ru"><meta charset=
 <title>Где я?</title><style>body{font:18px system-ui;margin:8vh auto;max-width:420px;padding:24px;color:#182641;background:#f2f4f7}h1{font-size:26px;overflow-wrap:anywhere}p{color:#465977;margin:4px 0 28px}h1+p{border-bottom:1px solid #dde;padding-bottom:20px}.sub{color:#7c8aa5;font-size:14px;text-transform:uppercase;letter-spacing:.06em}</style>
 <p class="sub">Плата · текущая комната</p><h1 id="room">Ожидание…</h1><p id="info"></p>
 <p class="sub">Телефоны-метки</p><div id="tags"><h1>Молчат</h1><p>Запусти скрипт из памятки на телефоне-метке</p></div>
+<p><a href="/record" style="color:#1753be">Записать комнату с метки</a></p>
 <script>
 async function poll(){
  const title=document.getElementById('room'),info=document.getElementById('info'),list=document.getElementById('tags')
@@ -126,6 +131,37 @@ async function poll(){
 poll()
 </script></html>)HTML";
 
+const char recordPage[] PROGMEM = R"HTML(<!doctype html><html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Запись комнаты</title><style>body{font:18px system-ui;margin:6vh auto;max-width:420px;padding:24px;color:#182641;background:#f2f4f7}h1{font-size:26px}p{color:#465977}label{display:block;margin:14px 0 2px;color:#465977;font-size:15px}input,button{width:100%;font:inherit;margin:4px 0;padding:12px;border:1px solid #ccd3de;border-radius:10px;box-sizing:border-box}button{background:#1753be;color:#fff;border:0;font-weight:600}#stop{background:#993832}</style>
+<h1>Запись комнаты с метки</h1>
+<p>На телефоне-метке должен работать скрипт (см. памятку). Носи его по комнате, пока идёт запись. Модель обновится на плате сама, ноут не нужен.</p>
+<label>Комната<input id="room" maxlength="40" placeholder="Например, Коридор"></label>
+<label>Метка<input id="tag" value="tel1"></label>
+<label>Сканировать<input id="target" type="number" value="20" min="3" max="30"></label>
+<button id="go">Начать запись</button>
+<button id="stop">Завершить досрочно</button>
+<p id="state" role="status">Подключение…</p>
+<script>
+async function poll(){
+ try{
+  const t=(await(await fetch('/api/record',{cache:'no-store'})).text()).split('\n')
+  const el=document.getElementById('state')
+  if(t[0]==='1')el.textContent='Идёт запись «'+t[1]+'» · '+t[2]+' из '+t[3]+' · метка '+t[4]
+  else el.textContent=t[2]||('Готово. Комнат в модели: '+t[1])
+ }catch{document.getElementById('state').textContent='Нет связи с платой'}
+ setTimeout(poll,2000)
+}
+poll()
+async function send(action){
+ const b=new URLSearchParams({action:action,room:document.getElementById('room').value,
+  tag:document.getElementById('tag').value,target:document.getElementById('target').value})
+ await fetch('/api/record',{method:'POST',body:b})
+}
+document.getElementById('go').onclick=()=>send('start')
+document.getElementById('stop').onclick=()=>send('stop')
+</script></html>)HTML";
+
 bool decodeRoom(const String &line, Room &r) {
     if (line.length() != 1 + 2 * sizeof(Room)) return false;
     auto bytes = reinterpret_cast<uint8_t*>(&r);
@@ -179,8 +215,7 @@ void serialInput() {
     }
 }
 
-void finishScan(int count) {
-    found = count;
+void finishScan(int count) {    found = count;
     completed = millis();
     Point scan[96];
     int size = constrain(count, 0, 96);
@@ -199,6 +234,50 @@ void finishScan(int count) {
 
     scanning = false;
 }
+
+// Записали достаточно сканов метки — построить комнату и влить в модель.
+void finishRec() {
+    Room room = {};
+    if (!trainRoom(rec, recCount, recHave, room)) {
+        lastMsg = "Не вышло: мало устойчивых сетей. Походи по комнате и повтори";
+    } else {
+        strncpy(room.name, recRoom.c_str(), 80);
+        room.name[80] = 0;
+        int at = -1;
+        for (int i = 0; i < roomCount; ++i)
+            if (strcmp(rooms[i].name, room.name) == 0) { at = i; break; }
+        bool fresh = false;
+        if (at < 0) {
+            if (roomCount >= capacity) {
+                lastMsg = "Мест для комнат больше нет (24)";
+                recTarget = 0;
+                return;
+            }
+            at = roomCount;
+            fresh = true;
+        }
+        Room backup = rooms[at];
+        rooms[at] = room;
+        if (fresh) ++roomCount;
+        size_t size = roomCount * sizeof(Room);
+        if (prefs.putBytes("model1", rooms, size) == size) {
+            result = lastResult = -1;
+            for (Tag &t : tags) t.result = t.last = -1;
+            lastMsg = "Комната «" + recRoom + "» записана. Комнат в модели: " + String(roomCount);
+        } else {
+            rooms[at] = backup;
+            if (fresh) --roomCount;
+            lastMsg = "Не сохранилось на плате, повтори запись";
+        }
+    }
+    recTarget = 0;
+}
+
+String recordStatus() {
+    return recTarget
+        ? "1\n" + recRoom + "\n" + String(recHave) + "\n" + String(recTarget) + "\n" + recTag
+        : "0\n" + String(roomCount) + "\n" + lastMsg;
+}
 }
 
 void setup() {
@@ -215,6 +294,42 @@ void setup() {
     boot = esp_random();
     web.on("/", [](){web.send_P(200, "text/html; charset=utf-8", page);});
     web.on("/me", [](){web.send_P(200, "text/html; charset=utf-8", mePage);});
+    web.on("/record", [](){web.send_P(200, "text/html; charset=utf-8", recordPage);});
+    web.on("/api/record", HTTP_GET, [](){
+        web.sendHeader("Cache-Control", "no-store");
+        web.send(200, "text/plain; charset=utf-8", recordStatus());
+    });
+    web.on("/api/record", HTTP_POST, [](){
+        String action = web.arg("action");
+        if (action == "start" && !recTarget) {
+            recRoom = web.arg("room");
+            recRoom.trim();
+            bool good = recRoom.length() >= 1 && recRoom.length() <= 80;
+            for (unsigned int i = 0; good && i < recRoom.length(); ++i)
+                if ((unsigned char)recRoom[i] < 0x20) good = false;
+            recTag = web.arg("tag");
+            recTag.trim();
+            if (recTag.length() > 12) recTag = recTag.substring(0, 12);
+            for (unsigned int i = 0; i < recTag.length(); ++i) {
+                char ch = recTag[i];
+                if (!isalnum((unsigned char)ch) && ch != '-' && ch != '_') recTag.setCharAt(i, '_');
+            }
+            if (!recTag.length()) recTag = "phone";
+            long want = web.arg("target").toInt();
+            if (good && want >= 3) {
+                recTarget = want > 30 ? 30 : want;
+                recHave = 0;
+                lastMsg = "";
+            } else if (!good) {
+                recRoom = "";
+            }
+        } else if (action == "stop" && recTarget) {
+            if (recHave >= 3) finishRec();
+            else { recTarget = 0; lastMsg = "Запись отменена"; }
+        }
+        web.sendHeader("Cache-Control", "no-store");
+        web.send(200, "text/plain; charset=utf-8", recordStatus());
+    });
     web.on("/api/tag", HTTP_POST, [](){
         // shortcut: тело видно только при Content-Type: text/plain; без него платформа парсит форму — проверить по железу
         int n = parseTag(web.arg("plain").c_str(), tagPoints, 96);
@@ -241,6 +356,11 @@ void setup() {
         slot->at = millis();
         slot->seen = true;
         if (slot->result >= 0) slot->last = slot->result;
+        if (recTarget && id == recTag && n >= 3 && recHave < recTarget) {
+            recCount[recHave] = n > 96 ? 96 : n;
+            memcpy(rec[recHave], tagPoints, recCount[recHave] * sizeof(Point));
+            if (++recHave >= recTarget) finishRec();
+        }
         String body = slot->result >= 0 ? rooms[slot->result].name : String("не определена");
         web.sendHeader("Cache-Control", "no-store");
         web.send(200, "text/plain; charset=utf-8", body);

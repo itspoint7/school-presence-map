@@ -121,3 +121,53 @@ inline int predictTag(const Room *rooms, int n, const Point *scan, int size) {
     // место (коридор) — около 10; порог 7 между ними, по живым замерам
     return best <= 7 && second - best >= 2 ? index : -1;
 }
+
+// Модель комнаты из сканов метки: медиана уровня каждой сети, стабильные
+// (видны не реже половины сканов), самые громкие 16. Как train() в usb_link,
+// только на самой плате.
+inline bool trainRoom(const Point scans[][96], const int counts[], int n, Room &out) {
+    if (n < 3) return false;
+    static uint8_t umac[200][6];
+    static int8_t uval[200][30];
+    static uint8_t ucnt[200];
+    int u = 0;
+    for (int s = 0; s < n; ++s)
+        for (int i = 0; i < counts[s] && i < 96; ++i) {
+            const Point &p = scans[s][i];
+            int k = 0;
+            while (k < u && memcmp(umac[k], p.mac, 6) != 0) ++k;
+            if (k == u) {
+                if (u >= 200) continue;
+                memcpy(umac[u], p.mac, 6);
+                ucnt[u] = 0;
+                ++u;
+            }
+            if (ucnt[k] < n && ucnt[k] < 30) uval[k][ucnt[k]++] = p.dbm;
+        }
+    int8_t med[200];
+    int stable[200], stableN = 0;
+    for (int k = 0; k < u; ++k) {
+        if (2 * ucnt[k] < n) continue;  // реже половины сканов — шум
+        for (int a = 1; a < ucnt[k]; ++a) {  // сортировка ради медианы
+            int8_t v = uval[k][a], b = a - 1;
+            while (b >= 0 && uval[k][b] > v) { uval[k][b + 1] = uval[k][b]; --b; }
+            uval[k][b + 1] = v;
+        }
+        med[k] = ucnt[k] & 1
+            ? uval[k][ucnt[k] / 2]
+            : (int8_t)((uval[k][ucnt[k] / 2 - 1] + uval[k][ucnt[k] / 2] + 1) / 2);
+        stable[stableN++] = k;
+    }
+    if (stableN < 3) return false;
+    for (int a = 1; a < stableN; ++a)  // от самых громких
+        for (int b = a; b > 0 && med[stable[b]] > med[stable[b - 1]]; --b) {
+            int t = stable[b]; stable[b] = stable[b - 1]; stable[b - 1] = t;
+        }
+    out.count = stableN > 16 ? 16 : stableN;
+    for (int i = 0; i < out.count; ++i) {
+        int k = stable[i];
+        memcpy(out.points[i].mac, umac[k], 6);
+        out.points[i].dbm = med[k];
+    }
+    return true;
+}

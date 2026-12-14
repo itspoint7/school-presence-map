@@ -140,6 +140,37 @@ void test_predict_tag_rejects_lookalike_place() {
     TEST_ASSERT_EQUAL_INT(-1, predictTag(&room, 1, scan, 8));
 }
 
+void test_train_room() {
+    const uint8_t a[] = {0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xf1};
+    const uint8_t b[] = {0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xf2};
+    const uint8_t c[] = {0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xf3};
+    const uint8_t d[] = {0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xf4};
+    static Point scans[4][96] = {};
+    int counts[4] = {4, 3, 2, 2};
+    memcpy(scans[0][0].mac, a, 6); scans[0][0].dbm = -58;
+    memcpy(scans[0][1].mac, b, 6); scans[0][1].dbm = -40;
+    memcpy(scans[0][2].mac, c, 6); scans[0][2].dbm = -70;
+    memcpy(scans[0][3].mac, d, 6); scans[0][3].dbm = -50;  // шум: видна раз
+    memcpy(scans[1][0].mac, a, 6); scans[1][0].dbm = -62;
+    memcpy(scans[1][1].mac, b, 6); scans[1][1].dbm = -44;
+    memcpy(scans[1][2].mac, c, 6); scans[1][2].dbm = -72;
+    memcpy(scans[2][0].mac, a, 6); scans[2][0].dbm = -60;
+    memcpy(scans[2][1].mac, b, 6); scans[2][1].dbm = -42;
+    memcpy(scans[3][0].mac, a, 6); scans[3][0].dbm = -60;
+    memcpy(scans[3][1].mac, b, 6); scans[3][1].dbm = -42;
+
+    Room r = {};
+    TEST_ASSERT_TRUE(trainRoom(scans, counts, 4, r));
+    TEST_ASSERT_EQUAL_INT(3, r.count);  // d отсеяна как шум
+    // от самой громкой: b, a, c; медианы с округлением как в predictTag
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(b, r.points[0].mac, 6);
+    TEST_ASSERT_EQUAL_INT8(-41, r.points[0].dbm);
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(a, r.points[1].mac, 6);
+    TEST_ASSERT_EQUAL_INT8(-59, r.points[1].dbm);
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(c, r.points[2].mac, 6);
+    TEST_ASSERT_EQUAL_INT8(-70, r.points[2].dbm);
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_parse_tag_lines);
@@ -148,5 +179,6 @@ int main() {
     RUN_TEST(test_predict_tag_tolerant_to_device);
     RUN_TEST(test_predict_tag_survives_flicker);
     RUN_TEST(test_predict_tag_rejects_lookalike_place);
+    RUN_TEST(test_train_room);
     return UNITY_END();
 }
