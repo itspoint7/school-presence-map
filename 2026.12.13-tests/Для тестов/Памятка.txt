@@ -51,16 +51,13 @@ cat > ~/tag.sh <<'EOF'
 id="tel1"
 termux-wake-lock
 while true; do
-  up=$(cut -d. -f1 /proc/uptime)
-  s=$(termux-wifi-scaninfo 2>/dev/null | jq -r '.[] | select(.bssid != null) | "\(.bssid),\(.level // .rssi),\(.timestamp)"')
-  ts=$(echo "$s" | cut -d, -f3 | sort -n | tail -1); ts=${ts:-0}
-  age=$(( up - ts/1000000 ))
-  n=$(echo "$s" | cut -d, -f1,2 | grep -c ,)
-  if [ "$n" -ge 3 ] && [ "$age" -le 30 ]; then
-    echo "$s" | cut -d, -f1,2 | curl -s --max-time 8 -X POST -H 'Content-Type: text/plain' --data-binary @- "http://192.168.4.1/api/tag?id=$id" \
-      && echo "отправлено ($n сетей, свежесть ${age} с)"
+  s=$(termux-wifi-scaninfo 2>/dev/null | jq -r '.[] | select(.bssid != null) | "\(.bssid),\(.level // .rssi)"')
+  n=$(echo "$s" | grep -c ,)
+  if [ "$n" -ge 3 ]; then
+    echo "$s" | curl -s --max-time 8 -X POST -H 'Content-Type: text/plain' --data-binary @- "http://192.168.4.1/api/tag?id=$id" \
+      && echo "отправлено ($n сетей)"
   else
-    echo "скан пустой/протухший ($n сетей, возраст ${age} с) — держим прошлую"
+    echo "скан пустой ($n сетей) — держим прошлую"
   fi
   sleep 5
 done

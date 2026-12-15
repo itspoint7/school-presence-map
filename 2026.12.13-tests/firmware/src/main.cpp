@@ -320,10 +320,12 @@ void setup() {
                 recTarget = want > 30 ? 30 : want;
                 recHave = 0;
                 lastMsg = "";
+                Serial.printf("REC start '%s' tag=%s n=%d\n", recRoom.c_str(), recTag.c_str(), recTarget);
             } else if (!good) {
                 recRoom = "";
             }
         } else if (action == "stop" && recTarget) {
+            Serial.printf("REC stop have=%d\n", recHave);
             if (recHave >= 3) finishRec();
             else { recTarget = 0; lastMsg = "Запись отменена"; }
         }
@@ -359,8 +361,11 @@ void setup() {
         if (recTarget && id == recTag && n >= 3 && recHave < recTarget) {
             recCount[recHave] = n > 96 ? 96 : n;
             memcpy(rec[recHave], tagPoints, recCount[recHave] * sizeof(Point));
-            if (++recHave >= recTarget) finishRec();
+            ++recHave;
+            Serial.printf("REC +1 = %d/%d\n", recHave, recTarget);
+            if (recHave >= recTarget) finishRec();
         }
+        Serial.printf("TAG id=%s n=%d rec=%d/%d\n", id.c_str(), n, recHave, recTarget);
         String body = slot->result >= 0 ? rooms[slot->result].name : String("не определена");
         web.sendHeader("Cache-Control", "no-store");
         web.send(200, "text/plain; charset=utf-8", body);
